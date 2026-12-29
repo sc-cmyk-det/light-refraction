@@ -2,7 +2,7 @@
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>光の屈折シミュレーター</title>
-<meta name="claude:search" content="高校物理の授業で、光の屈折を見せながら説明するためのシミュレーター。光線をドラッグして入射角を変え、屈折の法則、全反射、平行ガラス、見かけの深さ、光ファイバーを調べる。真空・水・ガラス・ダイヤモンド中の光の速さを比べて絶対屈折率を学ぶ場面もある。測定値の記録とグラフ、予想モード、波面表示がある。白い背景に赤い光線と水色の媒質を描く。">
+<meta name="claude:search" content="高校物理の授業で、光の屈折を見せながら説明するためのシミュレーター。光線をドラッグして入射角を変え、屈折の法則、全反射、平行ガラス、見かけの深さ、光ファイバーを調べる。真空・水・ガラス・ダイヤモンド中の光の速さを比べて絶対屈折率を学ぶ場面や、光学距離（光路長）を見せる場面もある。測定値の記録とグラフ、予想モード、波面表示がある。白い背景に赤い光線と水色の媒質を描く。">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=STIX+Two+Text:ital,wght@1,500&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#11191b);--ink:light-dark(#10201f,#eef5f4);--sub:light-dark(#4a5c5b,#a9bbb9);--line:light-dark(#c3d2d0,#3a4b4c);--teal:light-dark(#00636b,#6fd0d6);--on:light-dark(#fff,#08211f);--panel:light-dark(#e3f3f3,#1a2729);
@@ -72,6 +72,14 @@ hr{border:0;border-top:1.5px solid var(--line);margin:16px 0}
  <div class="law" id="absL"><p>絶対屈折率（真空に対する屈折率）</p><p><i>n</i> = <span class="f"><span><i>c</i></span><span><i>v</i></span></span>　→　<i>v</i> = <span class="f"><span><i>c</i></span><span><i>n</i></span></span></p><p>振動数 <i>f</i> は変わらないので　<i>λ</i>′ = <span class="f"><span><i>λ</i></span><span><i>n</i></span></span></p><p>相対屈折率　<i>n</i>₁₂ = <span class="f"><span><i>v</i>₁</span><span><i>v</i>₂</span></span> = <span class="f"><span><i>n</i>₂</span><span><i>n</i>₁</span></span></p></div>
  <p class="note">空気の屈折率は約1.0003で、ふつうは1とみなします。値は代表的なものです。</p>
 </section>
+<section data-m="opt">
+ <div class="two" style="align-items:end"><button class="b p" id="pp" type="button">停止</button><label>時間を手で動かす<input type="range" id="pu" min="0" max="1" step="0.002"></label></div>
+ <label class="r"><span><span>物質の屈折率 <i>n</i></span><b id="opn"></b></span><input type="range" id="pn" min="1" max="2.5" step="0.01"></label>
+ <label class="r"><span><span>物質中の距離 <i>l</i></span><b id="opl"></b></span><input type="range" id="pl" min="1" max="6" step="0.1"></label>
+ <div class="ck"><label><input type="checkbox" id="pw">式を表示</label></div>
+ <div class="law" id="optL"><p>物質中を <i>l</i> 進む時間</p><p><i>t</i> = <span class="f"><span><i>l</i></span><span><i>v</i></span></span> = <span class="f"><span><i>nl</i></span><span><i>c</i></span></span></p><p>同じ時間に真空中を進む距離は <i>ct</i> = <b><i>nl</i></b>（光学距離・光路長）</p><p>波の数　<span class="f"><span><i>l</i></span><span><i>λ</i>′</span></span> = <span class="f"><span><i>nl</i></span><span><i>λ</i></span></span></p></div>
+ <p class="note">波長は見やすいように実際よりずっと長く描いています。</p>
+</section>
 <section data-m="slab">
  <label class="r"><span><span>入射角 <i>i</i></span><b id="osi"></b></span><input type="range" id="si" min="0" max="85" step="0.5"></label>
  <label class="r"><span><span>ガラスの屈折率 <i>n</i></span><b id="osn"></b></span><input type="range" id="sn" min="1" max="2" step="0.01"></label>
@@ -97,8 +105,8 @@ hr{border:0;border-top:1.5px solid var(--line);margin:16px 0}
 const $=id=>document.getElementById(id),R=Math.PI/180,sin=Math.sin,cos=Math.cos,tan=Math.tan;
 const asin=x=>Math.asin(Math.min(1,Math.max(-1,x)));
 const MED={air:['空気',1],water:['水',1.33],glass:['ガラス',1.5],dia:['ダイヤモンド',2.42],x:['物質X（?）',1.62],free:['自由',1.4]};
-const TABS=[['abs','絶対屈折率'],['ref','屈折の法則'],['tir','全反射'],['slab','平行ガラス'],['dep','見かけの深さ'],['fib','光ファイバー']];
-const START={m:'ref',abs:{u:.7,play:true,v:true,n:false,law:false},free:1.4,g:'a',rec:[],
+const TABS=[['abs','絶対屈折率'],['opt','光学距離'],['ref','屈折の法則'],['tir','全反射'],['slab','平行ガラス'],['dep','見かけの深さ'],['fib','光ファイバー']];
+const START={m:'ref',opt:{u:.7,play:true,n:1.5,l:4,law:false},abs:{u:.7,play:true,v:true,n:false,law:false},free:1.4,g:'a',rec:[],
  ref:{i:45,top:'air',bot:'water',side:1,sg:-1,hide:false,num:true,pro:true,wave:false,fan:false,law:false},
  tir:{i:40,top:'air',bot:'water',side:-1,sg:-1,hide:false,num:true,pro:true,wave:false,fan:false,law:false},
  slab:{i:50,n:1.5,t:5},dep:{h:0,ex:9.5,ey:17,law:false},fib:{t:25,nc:1.5,nl:1.4}};
@@ -173,6 +181,17 @@ function drawAbs(){const s=S.abs,sm=W<560?14:19,x0=W<560?16:150,x1=W-24,L=x1-x0,
   if(X>x0+6){ln(X,cy-h*.46,X,cy+h*.46,{w:3,c:C.beam});if(t>=1&&k>1)ln(X+8,cy,x1-4,cy,{w:1.5,c:C.sub,d:[5,5]})}
   if(t>.35){const a=X-Ls*1.25,b=a+Ls,yy=cy+h*.42;if(a>x0){ln(a,yy,b,yy,{w:2,c:C.cr});ln(a,yy-5,a,yy+5,{w:2,c:C.cr});ln(b,yy-5,b,yy+5,{w:2,c:C.cr});if(W>=560)tx(i?"λ'":'λ',(a+b)/2,yy-13,{m:1,s:19,c:C.cr})}}
  })}
+// 光学距離：物質中の l と、真空中の nl を、光は同じ時間で進む（波の数も同じ）
+function drawOpt(){const s=S.opt,sm=W<560?14:19,x0=W<560?16:150,x1=W-(W<560?20:40),nl=s.n*s.l,k=(x1-x0)/nl,lam=.75*k,h=Math.min(H*.17,110),t=Math.min(1,s.u/.8),ys=[H*.3,H*.68];
+ tx(t<1?'同時に入った光は…':'同時に出口へ着く。波の数も同じ',14,22,{al:'left',b:1,s:sm,c:t<1?C.ink:C.beam});
+ [[s.n,s.l,W<560?'屈折率 n の物質':'物質中',1],[1,nl,'真空中',0]].forEach(([n,len,nm,med],i)=>{const cy=ys[i],xe=x0+len*k,X=x0+(xe-x0)*t,Ls=lam/n,A=h*.3;
+  c.fillStyle=med?'#2bb3c4':C.line;c.globalAlpha=med?.16+.3*(n-1):.35;c.fillRect(x0,cy-h/2,xe-x0,h);c.globalAlpha=1;c.strokeStyle=C.ink;c.lineWidth=2;c.strokeRect(x0,cy-h/2,xe-x0,h);
+  if(W<560)tx(nm,x0,cy-h/2-12,{al:'left',b:1,s:14});else{tx(nm,x0-14,cy-(med?11:0),{al:'right',b:1,s:20});if(med)tx('n = '+n.toFixed(2),x0-14,cy+14,{al:'right',m:1,s:20})}
+  c.save();c.strokeStyle=C.beam;c.lineWidth=W<560?2.5:3.5;c.lineJoin='round';c.beginPath();for(let x=x0;x<=X;x++){const y=cy-A*sin((x-x0)/Ls*2*Math.PI);x===x0?c.moveTo(x,y):c.lineTo(x,y)}c.stroke();c.restore();
+  if(t<1&&X>x0+4)ln(X,cy-h*.46,X,cy+h*.46,{w:3,c:C.beam});if(t>=1)ln(xe,cy-h*.62,xe,cy+h*.62,{w:5,c:C.beam});
+  // 波の数の目印
+  const N=Math.floor((X-x0)/Ls+1e-6);if(Ls>13)for(let q=1;q<=N;q++)tx(String(q),x0+(q-.5)*Ls,cy-h*.5+ (W<560?-0:-0)+h*.09,{s:W<560?11:13,c:C.sub,nh:1});
+  const yy=cy+h/2+18;ln(x0,yy,xe,yy,{w:2,c:C.cr});for(const q of[x0,xe])ln(q,yy-6,q,yy+6,{w:2,c:C.cr});tx(med?'l = '+len.toFixed(1)+' cm':'光学距離  nl = '+len.toFixed(1)+' cm',Math.max((x0+xe)/2,x0+60),yy+18,{b:1,s:sm,c:C.cr})})}
 function drawSlab(){const s=S.slab,k=H*.06,t=s.t*k,y1=H/2-t/2,y2=H/2+t/2,i=s.i*R,r=asin(sin(i)/s.n),dx=t*tan(r),x1=W*.45-dx/2,x2=x1+dx,L=W+H;
  fillMed(0,y1,W,t,'glass',Math.max(s.n,1.02));ln(0,y1,W,y1,{c:C.ink,w:2});ln(0,y2,W,y2,{c:C.ink,w:2});tx('空気',14,22,{al:'left',b:1});tx('ガラス',14,y1+20,{al:'left',b:1});tx('空気',14,H-22,{al:'left',b:1});
  for(const[x,y]of[[x1,y1],[x2,y2]])ln(x,y-90,x,y+90,{c:C.sub,w:2,d:[7,6]});
@@ -221,6 +240,8 @@ function draw(){if(!W)return;c.clearRect(0,0,W,H);let b='';
  else if(S.m==='abs'){const s=S.abs;drawAbs();msg('');b=box('真空中の速さ <i>c</i>','3.00<small style="font-size:12px;white-space:nowrap">×10⁸m/s</small>','beam')+box('振動数 <i>f</i>','同じ','ink')+box('波長','<small style="font-size:17px">遅いほど短い</small>','cr');
   $('au').value=s.u;$('ap').textContent=s.play?'停止':'再生';$('av').checked=s.v;$('an').checked=s.n;$('al').checked=s.law;$('absL').hidden=!s.law;
   $('at').innerHTML=LANE.map(([nm,k])=>`<tr><td style="text-align:left">${nm}</td><td>${s.v?(3/k).toFixed(2):'?'}</td><td>${s.n?k.toFixed(2):'?'}</td></tr>`).join('')}
+ else if(S.m==='opt'){const s=S.opt,nl=s.n*s.l;drawOpt();msg('');b=box('物質中の距離 <i>l</i>',s.l.toFixed(1)+' cm','ink')+box('光学距離 <i>nl</i>',nl.toFixed(1)+' cm','cr')+box('かかる時間','<span style="white-space:nowrap;font-size:20px">'+(nl/3).toFixed(1)+'<small style="font-size:12px">×10⁻¹⁰s</small></span>','beam');
+  $('pu').value=s.u;$('pp').textContent=s.play?'停止':'再生';$('pn').value=s.n;$('pl').value=s.l;$('opn').textContent=s.n.toFixed(2);$('opl').textContent=s.l.toFixed(1)+' cm';$('pw').checked=s.law;$('optL').hidden=!s.law}
  else if(S.m==='slab'){const q=drawSlab(),s=S.slab;msg('');b=box('入射角 <i>i</i>',deg(s.i),'beam')+box('屈折角 <i>r</i>',deg(q.r/R),'cr')+box('ずれ <i>d</i>',q.d.toFixed(1)+' cm','cr');$('osi').textContent=deg(s.i);$('osn').textContent=s.n.toFixed(2);$('ost').textContent=s.t.toFixed(1)+' cm'}
  else if(S.m==='dep'){const q=drawDep(),s=S.dep;msg(q.bl?'コインは見えない':'');b=box('水の深さ',s.h.toFixed(1)+' cm','ink')+box('見かけの深さ',q.bl||s.h<.05?'—':q.app.toFixed(1)+' cm','cr')+box('コイン',q.bl?'見えない':'見える','beam');$('oh').textContent=s.h.toFixed(1)+' cm';$('dlB').hidden=!s.law}
  else{const q=drawFib(),s=S.fib,ok=q.f.r==null;msg(ok?'全反射で進む':'光がもれる');b=box('入射角 <i>i</i>',deg(q.i/R),'beam')+box('臨界角 <i>i</i>₀',s.nc>s.nl?deg(asin(s.nl/s.nc)/R):'なし','cr')+box('光',ok?'届く':'もれる','ink');$('oft').textContent=deg(s.t);$('ofc').textContent=s.nc.toFixed(2);$('ofl').textContent=s.nl.toFixed(2)}
@@ -252,6 +273,7 @@ $('rec').onclick=()=>{const s=cur(),u=s.side===1,f=snell(s.i*R,n(u?s.top:s.bot),
 $('clr').onclick=()=>{const k=key(cur());S.rec=S.rec.filter(p=>p.k!==k);draw()};
 $('gA').onclick=()=>{S.g='a';draw()};$('gS').onclick=()=>{S.g='s';draw()};
 for(const[id,o,k]of[['si','slab','i'],['sn','slab','n'],['st','slab','t'],['h','dep','h'],['ft','fib','t'],['fc','fib','nc'],['fl','fib','nl']])$(id).oninput=e=>{S[o][k]=+e.target.value;draw()};
+$('pp').onclick=()=>{S.opt.play=!S.opt.play;sync()};$('pu').oninput=e=>{S.opt.u=+e.target.value;S.opt.play=false;sync()};$('pn').oninput=e=>{S.opt.n=+e.target.value;draw()};$('pl').oninput=e=>{S.opt.l=+e.target.value;draw()};$('pw').onchange=e=>{S.opt.law=e.target.checked;draw()};
 $('ap').onclick=()=>{S.abs.play=!S.abs.play;sync()};$('au').oninput=e=>{S.abs.u=+e.target.value;S.abs.play=false;sync()};for(const[id,k]of[['av','v'],['an','n'],['al','law']])$(id).onchange=e=>{S.abs[k]=e.target.checked;draw()};
 $('dl').onchange=e=>{S.dep.law=e.target.checked;draw()};
 $('eyeU').onclick=()=>{S.dep.ex=0;S.dep.ey=17;draw()};$('eyeS').onclick=()=>{S.dep.ex=9.5;S.dep.ey=17;draw()};
@@ -264,14 +286,14 @@ function drag(e){const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clien
  else if(S.m==='fib'){const s=S.fib;s.t=Math.min(85,rd(an(y-H/2,Math.max(1,W*.2-x))));$('ft').value=s.t}draw()}
 cv.onpointerdown=e=>{dn=true;try{cv.setPointerCapture(e.pointerId)}catch{}drag(e)};cv.onpointermove=e=>dn&&drag(e);cv.onpointerup=cv.onpointercancel=()=>dn=false;
 let raf=0,last=0;const calm=matchMedia('(prefers-reduced-motion:reduce)');
-function tick(t){raf=0;if(!wavy())return;const dt=Math.min(50,t-last);if(S.m==='abs')S.abs.u=(S.abs.u+dt/8000)%1;else ph=(ph+dt/1100)%1;last=t;draw();raf=requestAnimationFrame(tick)}
-const wavy=()=>S.m==='abs'?S.abs.play:(S.m==='ref'||S.m==='tir')&&cur().wave&&!calm.matches;
+function tick(t){raf=0;if(!wavy())return;const dt=Math.min(50,t-last);if(S.m==='abs'||S.m==='opt')cur().u=(cur().u+dt/8000)%1;else ph=(ph+dt/1100)%1;last=t;draw();raf=requestAnimationFrame(tick)}
+const wavy=()=>S.m==='abs'||S.m==='opt'?cur().play:(S.m==='ref'||S.m==='tir')&&cur().wave&&!calm.matches;
 function run(){if(wavy()&&!raf){last=performance.now();raf=requestAnimationFrame(tick)}}
 const ro=new ResizeObserver(()=>{const D=devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=Math.round(W*D);cv.height=Math.round(H*D);c.setTransform(D,0,0,D,0,0);draw()});
 const mo=new MutationObserver(()=>{colors();draw()});mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{colors();draw()});
 document.fonts?.ready.then(()=>draw());
-const start=d=>{if(d?.ref)S={...START,...d};if(calm.matches)S.abs.play=false;colors();sync();ro.observe($('stage'))};
+const start=d=>{if(d?.ref)S={...START,...d};if(calm.matches)S.abs.play=S.opt.play=false;colors();sync();ro.observe($('stage'))};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>S);hot?.ready?hot.ready(start):start(hot?.data);
 }
 </script></body></html>
