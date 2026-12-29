@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>光の屈折シミュレーター</title>
+<meta name="claude:search" content="高校物理の授業で、光の屈折を見せながら説明するためのシミュレーター。光線をドラッグして入射角を変え、屈折の法則、全反射、平行ガラス、見かけの深さ、光ファイバーを調べる。真空・水・ガラス・ダイヤモンド中の光の速さを比べて絶対屈折率を学ぶ場面もある。測定値の記録とグラフ、予想モード、波面表示がある。白い背景に赤い光線と水色の媒質を描く。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=STIX+Two+Text:ital,wght@1,500&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#11191b);--ink:light-dark(#10201f,#eef5f4);--sub:light-dark(#4a5c5b,#a9bbb9);--line:light-dark(#c3d2d0,#3a4b4c);--teal:light-dark(#00636b,#6fd0d6);--on:light-dark(#fff,#08211f);--panel:light-dark(#e3f3f3,#1a2729);
+--beam:light-dark(#e0251b,#ff6a5c);--cr:light-dark(#0a4fc4,#8fb8ff);--cj:light-dark(#8a2a9b,#e29af0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "BIZ UDPGothic","Hiragino Sans","Yu Gothic",sans-serif;overflow-x:clip}
+i,.v{font-family:"STIX Two Text","Times New Roman",serif;font-style:italic;font-size:1.12em}
+button,select,input{font:inherit;color:inherit}:focus-visible{outline:3px solid var(--cr);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px 16px;background:var(--teal);color:var(--on)}
+h1{margin:0;font-size:22px;line-height:1.2}
+nav{display:flex;flex-wrap:wrap;gap:4px;flex:1 1 300px}
+nav button,#full{min-height:44px;padding:0 14px;border:0;border-radius:6px;background:none;color:inherit;cursor:pointer}
+nav button[aria-pressed=true]{background:var(--bg);color:var(--ink);font-weight:700}
+#full{border:1.5px solid currentColor}
+main{display:grid;grid-template-columns:minmax(0,1fr)}
+#stage{position:relative;height:clamp(330px,88vw,540px);background:var(--bg)}
+#cv{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#msg{position:absolute;right:12px;top:10px;margin:0;padding:6px 14px;border-radius:6px;background:var(--beam);color:var(--bg);font-weight:700;font-size:20px;pointer-events:none}
+aside{background:var(--panel);padding:16px}
+@media(max-width:859px){h1{flex:1}nav{order:3;flex-basis:100%}nav button{padding:0 11px}}
+@media(min-width:860px){main{grid-template-columns:minmax(0,1fr) 350px;min-height:calc(100dvh - 64px)}#stage{height:calc(100dvh - 64px);min-height:460px;position:sticky;top:0}}
+</style>
+<header><h1>光の屈折</h1><nav id="tabs" aria-label="場面"></nav><button id="full" type="button">全画面</button></header>
+<main><div id="stage"><canvas id="cv" role="img" aria-label="光の進み方の図。下の入射角の操作でも動かせます"></canvas><p id="msg" hidden></p></div>
+<style>
+aside h2{font-size:17px;margin:0 0 8px;line-height:1.4}
+.big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 12px}
+.big div{border-top:4px solid var(--c,var(--ink));padding-top:4px;font-size:14px}.big b{display:block;font-size:25px;line-height:1.2;font-variant-numeric:tabular-nums;color:var(--c,var(--ink))}
+label.r{display:block;margin:10px 0 0}label.r span{display:flex;justify-content:space-between}label.r b{font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--teal);display:block}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+select,.b{width:100%;min-height:44px;border:1.5px solid var(--teal);border-radius:6px;background:var(--bg);padding:0 10px}
+.b{cursor:pointer}.b.p{background:var(--teal);color:var(--on);font-weight:700}
+.ck{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:10px 0}.ck label{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px;line-height:1.25;cursor:pointer}.ck input{width:20px;height:20px;flex:none;accent-color:var(--teal);margin:0}
+.law{background:var(--bg);padding:12px;border-radius:6px;margin:8px 0;font-size:16px;overflow-x:auto}.law p{margin:0 0 6px}.law p:last-child{margin:0}
+.f{display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.3;margin:0 3px}.f>span:first-child{border-bottom:1.5px solid}
+.note{font-size:14px;color:var(--sub);margin:8px 0 0}
+#g{display:block;width:100%;height:230px;background:var(--bg);border-radius:6px;margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums;margin-top:8px}th,td{text-align:right;padding:4px 6px;border-bottom:1px solid var(--line)}th{font-weight:400;color:var(--sub)}
+hr{border:0;border-top:1.5px solid var(--line);margin:16px 0}
+</style>
+<aside>
+<div class="big" id="big"></div>
+<section data-m="ref tir">
+ <label class="r"><span><span>入射角 <i>i</i></span><b id="oi"></b></span><input type="range" id="ai" min="0" max="89" step="0.5"></label>
+ <div class="two"><label>上の物質<select id="top"></select></label><label>下の物質<select id="bot"></select></label></div>
+ <label class="r" id="freeW" hidden><span><span>「自由」の屈折率</span><b id="ofree"></b></span><input type="range" id="free" min="1" max="2.5" step="0.01"></label>
+ <div class="two" style="margin-top:10px"><button class="b" id="side" type="button">光源を上下反転</button><button class="b" id="rev" type="button">光を逆向きに</button></div>
+ <div class="ck"><label><input type="checkbox" id="hide">屈折光を隠す</label><label><input type="checkbox" id="num">角度の数値</label><label><input type="checkbox" id="pro">分度器</label><label><input type="checkbox" id="wave">波面</label><label data-m="tir"><input type="checkbox" id="fan">水中の点光源</label><label><input type="checkbox" id="law">法則を表示</label></div>
+ <div class="law" id="lawB"></div>
+ <div data-m="ref"><hr><h2>測定して規則をさがす</h2>
+ <div class="two"><button class="b p" id="rec" type="button">この角度を記録</button><button class="b" id="clr" type="button">記録を消す</button></div>
+ <div class="two" style="margin-top:8px"><button class="b" id="gA" type="button">角度のグラフ</button><button class="b" id="gS" type="button">sin のグラフ</button></div>
+ <canvas id="g" role="img" aria-label="記録した入射角と屈折角のグラフ"></canvas>
+ <table><thead><tr><th><i>i</i></th><th><i>r</i></th><th><i>i</i> ÷ <i>r</i></th><th>sin <i>i</i> ÷ sin <i>r</i></th></tr></thead><tbody id="tb"></tbody></table>
+ <p class="note">今選んでいる物質の組の記録だけを表示します。</p></div>
+</section>
+<section data-m="abs">
+ <div class="two" style="align-items:end"><button class="b p" id="ap" type="button">停止</button><label>時間を手で動かす<input type="range" id="au" min="0" max="1" step="0.002"></label></div>
+ <table><thead><tr><th style="text-align:left">物質</th><th>速さ <i>v</i> [×10⁸ m/s]</th><th>屈折率 <i>n</i></th></tr></thead><tbody id="at"></tbody></table>
+ <div class="ck"><label><input type="checkbox" id="av">速さの数値</label><label><input type="checkbox" id="an">屈折率の数値</label><label><input type="checkbox" id="al">式を表示</label></div>
+ <div class="law" id="absL"><p>絶対屈折率（真空に対する屈折率）</p><p><i>n</i> = <span class="f"><span><i>c</i></span><span><i>v</i></span></span>　→　<i>v</i> = <span class="f"><span><i>c</i></span><span><i>n</i></span></span></p><p>振動数 <i>f</i> は変わらないので　<i>λ</i>′ = <span class="f"><span><i>λ</i></span><span><i>n</i></span></span></p><p>相対屈折率　<i>n</i>₁₂ = <span class="f"><span><i>v</i>₁</span><span><i>v</i>₂</span></span> = <span class="f"><span><i>n</i>₂</span><span><i>n</i>₁</span></span></p></div>
+ <p class="note">空気の屈折率は約1.0003で、ふつうは1とみなします。値は代表的なものです。</p>
+</section>
+<section data-m="slab">
+ <label class="r"><span><span>入射角 <i>i</i></span><b id="osi"></b></span><input type="range" id="si" min="0" max="85" step="0.5"></label>
+ <label class="r"><span><span>ガラスの屈折率 <i>n</i></span><b id="osn"></b></span><input type="range" id="sn" min="1" max="2" step="0.01"></label>
+ <label class="r"><span>ガラスの厚さ<b id="ost"></b></span><input type="range" id="st" min="2" max="8" step="0.1"></label>
+ <div class="law"><p>出る光は、入る光と<b>平行</b>。</p><p>ずれ <i>d</i> = <span class="f"><span>（厚さ）× sin(<i>i</i> − <i>r</i>)</span><span>cos <i>r</i></span></span></p></div>
+</section>
+<section data-m="dep">
+ <label class="r"><span>水の深さ<b id="oh"></b></span><input type="range" id="h" min="0" max="10" step="0.1"></label>
+ <div class="two"><button class="b" id="eyeU" type="button">真上から見る</button><button class="b" id="eyeS" type="button">斜めから見る</button></div>
+ <p class="note">目をドラッグして動かせます。水がないときは、カップの壁でコインが見えない位置から始まります。</p>
+ <div class="ck"><label><input type="checkbox" id="dl">法則を表示</label></div>
+ <div class="law" id="dlB"><p>真上近くから見ると</p><p>見かけの深さ ≒ <span class="f"><span>実際の深さ</span><span><i>n</i></span></span>（水は <i>n</i> = 1.33）</p><p class="note">斜めから見た像の位置は、光線の延長とコインの真上の線との交点で示しています。</p></div>
+</section>
+<section data-m="fib">
+ <label class="r"><span>端面への入射角<b id="oft"></b></span><input type="range" id="ft" min="0" max="85" step="0.5"></label>
+ <label class="r"><span>コアの屈折率<b id="ofc"></b></span><input type="range" id="fc" min="1.4" max="1.8" step="0.01"></label>
+ <label class="r"><span>クラッドの屈折率<b id="ofl"></b></span><input type="range" id="fl" min="1" max="1.8" step="0.01"></label>
+ <div class="law"><p>全反射の条件</p><p>コア（内側）の屈折率 ＞ クラッド（外側）の屈折率</p><p>境界への入射角 <i>i</i> ＞ 臨界角 <i>i</i>₀</p></div>
+</section>
+</aside></main>
+<script>
+{
+const $=id=>document.getElementById(id),R=Math.PI/180,sin=Math.sin,cos=Math.cos,tan=Math.tan;
+const asin=x=>Math.asin(Math.min(1,Math.max(-1,x)));
+const MED={air:['空気',1],water:['水',1.33],glass:['ガラス',1.5],dia:['ダイヤモンド',2.42],x:['物質X（?）',1.62],free:['自由',1.4]};
+const TABS=[['abs','絶対屈折率'],['ref','屈折の法則'],['tir','全反射'],['slab','平行ガラス'],['dep','見かけの深さ'],['fib','光ファイバー']];
+const START={m:'ref',abs:{u:.7,play:true,v:true,n:false,law:false},free:1.4,g:'a',rec:[],
+ ref:{i:45,top:'air',bot:'water',side:1,sg:-1,hide:false,num:true,pro:true,wave:false,fan:false,law:false},
+ tir:{i:40,top:'air',bot:'water',side:-1,sg:-1,hide:false,num:true,pro:true,wave:false,fan:false,law:false},
+ slab:{i:50,n:1.5,t:5},dep:{h:0,ex:9.5,ey:17,law:false},fib:{t:25,nc:1.5,nl:1.4}};
+let S=START,W=0,H=0,C={};
+const cv=$('cv'),c=cv.getContext('2d'),gc=$('g'),g=gc.getContext('2d');
+const probe=document.createElement('span');probe.hidden=true;document.body.append(probe);
+function colors(){for(const k of['bg','ink','sub','line','teal','beam','cr','cj']){probe.style.color=`var(--${k})`;C[k]=getComputedStyle(probe).color}}
+const n=k=>k==='free'?S.free:MED[k][1];
+const cur=()=>S[S.m];
+const deg=x=>x.toFixed(1)+'°';
+// 入射側1→2：屈折角（全反射なら null）と反射率（偏光なしのフレネルの式）
+function snell(i,n1,n2){const s=n1*sin(i)/n2;if(s>1)return{r:null,R:1};const r=Math.asin(s),a=cos(i),b=cos(r);
+ const p=((n1*a-n2*b)/(n1*a+n2*b))**2,q=((n1*b-n2*a)/(n1*b+n2*a))**2;return{r,R:(p+q)/2}}
+const vis=x=>Math.min(1,.2+.8*Math.sqrt(x));
+
+function fillMed(x,y,w,h,k,nn){const t=Math.min(.62,(nn-1)*.55);if(nn>1.001){c.globalAlpha=t;c.fillStyle='#2bb3c4';c.fillRect(x,y,w,h);c.globalAlpha=1}}
+function ln(x1,y1,x2,y2,o={}){c.save();c.globalAlpha=o.a??1;c.strokeStyle=o.c||C.beam;c.lineWidth=o.w||5;c.setLineDash(o.d||[]);c.lineCap=o.d?'butt':'round';c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();
+ if(o.arr){const a=Math.atan2(y2-y1,x2-x1),k=o.at??.55,x=x1+(x2-x1)*k,y=y1+(y2-y1)*k,z=(o.w||5)*2.6;c.fillStyle=o.c||C.beam;c.translate(x,y);c.rotate(a);c.beginPath();c.moveTo(z,0);c.lineTo(-z*.7,z*.75);c.lineTo(-z*.7,-z*.75);c.fill()}c.restore()}
+function tx(s,x,y,o={}){c.save();c.font=(o.m?'italic 500 ':o.b?'700 ':'')+(o.s||18)+'px '+(o.m?'"STIX Two Text","Times New Roman",serif':'"BIZ UDPGothic","Hiragino Sans",sans-serif');c.textAlign=o.al||'center';c.textBaseline='middle';c.lineJoin='round';
+ if(!o.nh){c.strokeStyle=C.bg;c.globalAlpha=.8;c.lineWidth=5;c.strokeText(s,x,y);c.globalAlpha=1}c.fillStyle=o.c||C.ink;c.fillText(s,x,y);c.restore()}
+// 法線（方向 nd: -1上, 1下）から測った角 a の弧。sx: 左-1 右1
+function arc(x,y,rad,nd,sx,a,col,sym,val){if(a<.02)return;c.save();c.strokeStyle=col;c.lineWidth=3;c.beginPath();for(let k=0;k<=24;k++){const t=a*k/24,X=x+sx*rad*sin(t),Y=y+nd*rad*cos(t);k?c.lineTo(X,Y):c.moveTo(X,Y)}c.stroke();c.restore();
+ const m=Math.max(a/2,.13),q=rad+(val?34:20),X=x+sx*q*sin(m),Y=y+nd*q*cos(m);tx(sym,X,Y-(val?10:0),{m:1,s:28,c:col});if(val)tx(val,X,Y+14,{s:16,b:1,c:col})}
+function strip(ox,oy,dx,dy,len,wd,lam,ph,a,clipY){ // 波面つきの光束
+ c.save();c.beginPath();clipY<0?c.rect(0,0,W,oy):c.rect(0,oy,W,H-oy);c.clip();
+ const px=-dy,py=dx,h=wd;c.globalAlpha=.2*a;c.fillStyle=C.beam;c.beginPath();const e=len;
+ c.moveTo(ox+px*h-dx*e,oy+py*h-dy*e);c.lineTo(ox+px*h+dx*len,oy+py*h+dy*len);c.lineTo(ox-px*h+dx*len,oy-py*h+dy*len);c.lineTo(ox-px*h-dx*e,oy-py*h-dy*e);c.fill();
+ c.globalAlpha=a;c.strokeStyle=C.beam;c.lineWidth=2.5;const M=Math.ceil(len/lam)+1;
+ for(let m=-M;m<=M;m++){const s=(m+ph)*lam,X=ox+dx*s,Y=oy+dy*s;c.beginPath();c.moveTo(X+px*h,Y+py*h);c.lineTo(X-px*h,Y-py*h);c.stroke()}c.restore()}
+
+let ph=0;
+function drawRef(){const s=cur(),nt=n(s.top),nb=n(s.bot),ox=W/2,oy=H/2,L=Math.hypot(W,H),up=s.side===1;
+ const n1=up?nt:nb,n2=up?nb:nt,i=s.i*R,f=snell(i,n1,n2);
+ fillMed(0,0,W,oy,s.top,nt);fillMed(0,oy,W,H-oy,s.bot,nb);
+ ln(0,oy,W,oy,{c:C.ink,w:2});
+ const lab=(k,y)=>{tx(MED[k][0],14,y,{al:'left',b:1,s:19});if(k!=='x')tx('n = '+n(k).toFixed(2),14,y+25,{al:'left',m:1,s:20})};lab(s.top,22);lab(s.bot,H-44);
+ const nd=up?-1:1,sg=s.sg;
+ if(S.m==='tir'&&s.fan){const sy=oy+nd*Math.min(H*.32,170),d=Math.abs(sy-oy);
+  if(n1>n2){const w=d*tan(asin(n2/n1));ln(ox-w,oy,ox+w,oy,{c:C.cr,w:7})}
+  for(let a=-80;a<=80;a+=10){const A=Math.abs(a)*R,q=Math.sign(a),z=snell(A,n1,n2),x=ox+q*d*tan(A);ln(ox,sy,x,oy,{w:2.5});
+   if(z.r!=null&&!s.hide)ln(x,oy,x+q*L*sin(z.r),oy-nd*L*cos(z.r),{w:2.5,a:vis(1-z.R)});ln(x,oy,x+q*L*sin(A),oy+nd*L*cos(A),{w:2.5,a:z.r==null?1:vis(z.R)*.5,c:z.r==null?C.cj:C.beam})}
+  c.fillStyle=C.beam;c.beginPath();c.arc(ox,sy,10,0,7);c.fill();return f}
+ ln(ox,18,ox,H-18,{c:C.sub,w:2,d:[8,7]});tx('法線',ox+(sg<0?28:-28),up?24:H-24,{s:15,c:C.sub});
+ const rp=Math.min(W,H)*.43;
+ if(s.pro){c.save();c.strokeStyle=C.sub;c.lineWidth=1.2;c.beginPath();c.arc(ox,oy,rp,0,7);c.stroke();c.restore();
+  for(let a=0;a<360;a+=5){const t=a%10?5:11,A=a*R;ln(ox+rp*sin(A),oy-rp*cos(A),ox+(rp-t)*sin(A),oy-(rp-t)*cos(A),{c:C.sub,w:a%10?1:2});
+   const v=a%180;const k=v>90?180-v:v;if(a%30===0&&k&&k<90)tx(String(k),ox+(rp+15)*sin(A),oy-(rp+15)*cos(A),{s:14,c:C.sub})}}
+ const ix=sg*sin(i),iy=nd*cos(i),rx=-sg*sin(i),ry=iy;
+ const src=Math.min(rp*.93,W/2-20);
+ const wv=s.wave,wd=Math.min(48,W*.09),lam0=Math.min(64,W*.12);
+ if(wv){strip(ox,oy,-ix,-iy,L,wd,lam0/n1,ph,1,nd);if(f.r==null)strip(ox,oy,rx,ry,L,wd,lam0/n1,ph,.45,nd);else if(!s.hide)strip(ox,oy,-sg*sin(f.r),-nd*cos(f.r),L,wd,lam0/n2,ph,1,-nd)}
+ ln(ox,oy,ox+rx*L,oy+ry*L,{a:vis(f.R),w:4});ln(ox+rx*src*.5,oy+ry*src*.5,ox+rx*src*.75,oy+ry*src*.75,{a:vis(f.R),w:4,arr:1});
+ if(!s.hide&&f.r!=null){const x=-sg*sin(f.r),y=-nd*cos(f.r);ln(ox,oy,ox+x*L,oy+y*L,{a:vis(1-f.R),w:wv?3:5});ln(ox+x*src*.5,oy+y*src*.5,ox+x*src*.8,oy+y*src*.8,{a:vis(1-f.R),arr:1});
+  ln(ox,oy,ox-ix*rp*.8,oy-iy*rp*.8,{c:C.sub,w:2,d:[5,6]})}
+ ln(ox+ix*src,oy+iy*src,ox,oy,{arr:1,w:wv?3:5,at:.45});
+ const v=s.num,ar=Math.min(64,H*.13);arc(ox,oy,ar,nd,sg,i,C.beam,'i',v&&deg(s.i));arc(ox,oy,ar,nd,-sg,i,C.cj,'j',v&&deg(s.i));
+ if(!s.hide&&f.r!=null)arc(ox,oy,ar,-nd,-sg,f.r,C.cr,'r',v&&deg(f.r/R));
+ if(s.hide)tx('屈折光はどこへ進む？',ox,oy-nd*H*.2,{b:1,s:21,c:C.cr});
+ // 光源
+ c.save();c.translate(ox+ix*src,oy+iy*src);c.rotate(Math.atan2(iy,ix));c.fillStyle=C.ink;c.beginPath();c.roundRect(-4,-13,58,26,5);c.fill();c.fillStyle=C.beam;c.fillRect(-4,-6,7,12);c.restore();
+ return f}
+
+// 絶対屈折率：同じ時間に光が進む距離を比べる（c = 3.00×10⁸ m/s）
+const LANE=[['真空',1,'inf'],['水',1.33,'water'],['ガラス',1.5,'glass'],['ダイヤモンド',2.42,'dia']];
+function drawAbs(){const s=S.abs,sm=W<560?14:19,x0=W<560?16:150,x1=W-24,L=x1-x0,top=W<560?34:44,dy=(H-top-26)/4,h=dy*(W<560?.5:.62),lam=L/7.5,t=Math.min(1,s.u/.82);
+ tx('同時に入った光が、同じ時間に進む距離',14,20,{al:'left',b:1,s:sm});
+ LANE.forEach(([nm,k],i)=>{const cy=top+dy*(i+.5)+(W<560?9:0),X=x0+L*t/k,Ls=lam/k,A=h*.3;
+  c.fillStyle=k>1?'#2bb3c4':C.line;c.globalAlpha=k>1?.14+.3*(k-1):.35;c.fillRect(x0,cy-h/2,L,h);c.globalAlpha=1;
+  if(W<560)tx(nm,x0,cy-h/2-10,{al:'left',b:1,s:14});else tx(nm,x0-12,cy,{al:'right',b:1,s:nm.length>4?18:20});
+  // 波：入口では、どの物質でも同じ振動数で振動する
+  c.save();c.strokeStyle=C.beam;c.lineWidth=W<560?2.5:3.5;c.lineJoin='round';c.beginPath();for(let x=x0;x<=X;x+=1){const y=cy-A*sin((X-x)/Ls*2*Math.PI);x===x0?c.moveTo(x,y):c.lineTo(x,y)}c.stroke();c.restore();
+  if(X>x0+6){ln(X,cy-h*.46,X,cy+h*.46,{w:3,c:C.beam});if(t>=1&&k>1)ln(X+8,cy,x1-4,cy,{w:1.5,c:C.sub,d:[5,5]})}
+  if(t>.35){const a=X-Ls*1.25,b=a+Ls,yy=cy+h*.42;if(a>x0){ln(a,yy,b,yy,{w:2,c:C.cr});ln(a,yy-5,a,yy+5,{w:2,c:C.cr});ln(b,yy-5,b,yy+5,{w:2,c:C.cr});if(W>=560)tx(i?"λ'":'λ',(a+b)/2,yy-13,{m:1,s:19,c:C.cr})}}
+ })}
+function drawSlab(){const s=S.slab,k=H*.06,t=s.t*k,y1=H/2-t/2,y2=H/2+t/2,i=s.i*R,r=asin(sin(i)/s.n),dx=t*tan(r),x1=W*.45-dx/2,x2=x1+dx,L=W+H;
+ fillMed(0,y1,W,t,'glass',Math.max(s.n,1.02));ln(0,y1,W,y1,{c:C.ink,w:2});ln(0,y2,W,y2,{c:C.ink,w:2});tx('空気',14,22,{al:'left',b:1});tx('ガラス',14,y1+20,{al:'left',b:1});tx('空気',14,H-22,{al:'left',b:1});
+ for(const[x,y]of[[x1,y1],[x2,y2]])ln(x,y-90,x,y+90,{c:C.sub,w:2,d:[7,6]});
+ const u=sin(i),v=cos(i);ln(x1,y1,x1+u*L,y1+v*L,{c:C.sub,w:2.5,d:[8,7]});
+ ln(x1-u*L,y1-v*L,x1,y1);ln(x1-u*y1*.7,y1-v*y1*.7,x1,y1,{arr:1,at:.4});ln(x1,y1,x2,y2,{arr:1});ln(x2,y2,x2+u*L,y2+v*L);ln(x2,y2,x2+u*(H-y2)*.8,y2+v*(H-y2)*.8,{arr:1,at:.65});
+ const d=t*sin(i-r)/cos(r);if(d>4){const q=(H-y2)*.42,X=x2+u*q,Y=y2+v*q;ln(X,Y,X+v*d,Y-u*d,{c:C.cr,w:4});tx('d',X+v*d+18,Y-u*d+4,{m:1,s:28,c:C.cr})}
+ arc(x1,y1,48,-1,-1,i,C.beam,'i');arc(x1,y1,44,1,1,r,C.cr,'r');arc(x2,y2,48,1,1,i,C.beam,'i');return{r,d:d/k}}
+
+const eyeS=()=>{const k=Math.min(H*.044,W/27);return{k,x:W*.42,y:H-36}};
+function drawDep(){const s=S.dep,{k,x:ox,y:oy}=eyeS(),X=a=>ox+a*k,Y=a=>oy-a*k,N=1.33,h=s.h,w=5;
+ let lo=0,hi=h>0?1/N-1e-7:1;const F=q=>h*q/Math.sqrt(1-q*q)+(s.ey-h)*N*q/Math.sqrt(Math.max(1e-12,1-(N*q)**2));
+ let xs,tr,ti;if(h<.05){tr=ti=s.ex/s.ey;xs=0}else{for(let j=0;j<60;j++){const m=(lo+hi)/2;F(m)<s.ex?lo=m:hi=m}const q=lo;ti=q/Math.sqrt(1-q*q);xs=h*ti;tr=(s.ex-xs)/(s.ey-h)}
+ const app=h<.05?0:h*(tr>.001?ti/tr:1/N);let bl=null;
+ if(s.ex>w){if(xs>w)bl=[w,w/ti];else{const yy=tr?h+(w-xs)/tr:99;if(yy<10)bl=[w,yy]}}
+ if(h>0)fillMed(X(-w),Y(h),2*w*k,h*k,'water',1.33);if(h>0)ln(X(-w),Y(h),X(w),Y(h),{c:C.ink,w:2});
+ c.save();c.strokeStyle=C.ink;c.lineWidth=9;c.lineJoin='round';c.beginPath();c.moveTo(X(-w)-4,Y(10));c.lineTo(X(-w)-4,oy+6);c.lineTo(X(w)+4,oy+6);c.lineTo(X(w)+4,Y(10));c.stroke();c.restore();
+ const coin=(y,a,dash)=>{c.save();c.globalAlpha=a;c.fillStyle='#c98a1b';c.strokeStyle=dash?C.cr:C.ink;c.lineWidth=2.5;c.setLineDash(dash?[5,4]:[]);c.beginPath();c.ellipse(X(0),y,k*1.3,k*.36,0,0,7);c.fill();c.stroke();c.restore()};
+ coin(oy-k*.3,1);
+ if(bl){if(xs>w||h<.05)ln(X(0),Y(0),X(bl[0]),Y(bl[1]));else{ln(X(0),Y(0),X(xs),Y(h));ln(X(xs),Y(h),X(bl[0]),Y(bl[1]))}ln(X(bl[0]),Y(bl[1]),X(s.ex),Y(s.ey),{c:C.sub,w:2,d:[4,8]})}
+ else{if(h>=.05){ln(X(0),Y(0),X(xs),Y(h),{arr:h>2});ln(X(xs),Y(h),X(s.ex),Y(s.ey),{arr:1});ln(X(xs),Y(h),X(0),Y(h-app),{c:C.cr,w:3,d:[7,6]});ln(X(0),Y(0),X(0),Y(h),{c:C.sub,w:1.5,d:[4,5]});coin(Y(h-app)-k*.3,.6,1);if(h>2)tx('像',X(-2.3),Y(h-app)-k*.3,{b:1,c:C.cr})}else ln(X(0),Y(0),X(s.ex),Y(s.ey),{arr:1})}
+ const ex=X(s.ex),ey=Y(s.ey),a=Math.atan2(-(s.ey-h)*-1,-(s.ex-xs));c.save();c.translate(ex,ey);c.rotate(a);c.fillStyle='#fff';c.strokeStyle='#10201f';c.lineWidth=3;c.beginPath();c.moveTo(-24,0);c.quadraticCurveTo(0,-26,22,-7);c.lineTo(22,7);c.quadraticCurveTo(0,26,-24,0);c.fill();c.stroke();c.fillStyle='#10201f';c.beginPath();c.arc(12,0,8,0,7);c.fill();c.restore();
+ tx('目',ex+38,ey-6,{b:1});return{app,bl}}
+
+function drawFib(){const s=S.fib,x0=W*.2,th=Math.min(H*.24,150),cy=H/2,y1=cy-th/2,y2=cy+th/2,cl=th*.42;
+ c.fillStyle='#2bb3c4';c.globalAlpha=.2;c.fillRect(x0,y1-cl,W,th+2*cl);c.globalAlpha=.55;c.fillRect(x0,y1,W,th);c.globalAlpha=1;
+ ln(x0,y1,W,y1,{c:C.ink,w:2});ln(x0,y2,W,y2,{c:C.ink,w:2});ln(x0,y1-cl,x0,y2+cl,{c:C.ink,w:2});tx('クラッド（外側）',W-14,y1-cl/2,{al:'right',s:16,b:1});tx('コア（内側）',W-14,cy,{al:'right',s:16,b:1});tx('空気',14,24,{al:'left',b:1});
+ const t=s.t*R,a=asin(sin(t)/s.nc),i=Math.PI/2-a,f=snell(i,s.nc,s.nl);
+ ln(8,cy,x0,cy,{c:C.sub,w:2,d:[7,6]});const l=Math.min(x0*.95/Math.max(cos(t),.2),H*.42);ln(x0-l*cos(t),cy+l*sin(t),x0,cy,{arr:1});
+ let x=x0,y=cy,d=-1,I=1,first=1;const T=tan(a);
+ if(T<.002)ln(x0,cy,W,cy,{arr:1});else for(let q=0;q<200&&x<W&&I>.004;q++){const Y=d<0?y1:y2,nx=x+Math.abs(Y-y)/T;ln(x,y,nx,Y,{a:Math.max(.08,I),arr:nx-x>50&&nx<W+40});
+  if(nx<W){if(f.r!=null&&f.R<.999)ln(nx,Y,nx+cl*tan(f.r),Y+d*cl,{a:Math.max(.08,I*(1-f.R)),arr:1,w:4});
+   if(first){ln(nx,Y-62,nx,Y+62,{c:C.sub,w:2,d:[6,5]});arc(nx,Y,30,-d,-1,i,C.beam,'i');first=0}}
+  I*=f.R;x=nx;y=Y;d=-d}
+ return{i,f}}
+
+const box=(k,v,col)=>`<div style="--c:var(--${col})">${k}<b>${v}</b></div>`;
+function msg(t){$('msg').hidden=!t;$('msg').textContent=t||'';$('msg').style.cssText=S.m==='dep'?'left:12px;right:auto':''}
+function draw(){if(!W)return;c.clearRect(0,0,W,H);let b='';
+ if(S.m==='ref'||S.m==='tir'){const s=cur(),f=drawRef(),up=s.side===1,k1=up?s.top:s.bot,k2=up?s.bot:s.top,n1=n(k1),n2=n(k2),X=k1==='x'||k2==='x',q='?';
+  const nm=s.num,rr=f.r==null?'なし':s.hide?q:nm?deg(f.r/R):'—';b=box('入射角 <i>i</i>',nm?deg(s.i):'—','beam')+box('反射角 <i>j</i>',nm?deg(s.i):'—','cj')+box('屈折角 <i>r</i>',rr,'cr');
+  msg(f.r==null&&!s.hide&&!(S.m==='tir'&&s.fan)?'全反射':'');if(S.m==='tir'&&s.fan){b=box('臨界角 <i>i</i>₀',n1>n2?(X?'?':deg(asin(n2/n1)/R)):'なし','cr');if(n1>n2&&!s.hide)msg('青い範囲からだけ光が出る')}$('oi').textContent=nm?deg(s.i):'—';
+  $('lawB').hidden=!s.law;$('rev').disabled=f.r==null;$('rec').disabled=f.r==null||s.i===0||s.hide;
+  if(s.law){const fr=(a,b)=>`<span class="f"><span>${a}</span><span>${b}</span></span>`;
+   $('lawB').innerHTML=`<p>反射の法則　<i>i</i> = <i>j</i></p><p>屈折の法則</p><p>${fr('sin <i>i</i>','sin <i>r</i>')}=${fr('<i>v</i>₁','<i>v</i>₂')}=${fr('<i>λ</i>₁','<i>λ</i>₂')}=${fr('<i>n</i>₂','<i>n</i>₁')}= <i>n</i>₁₂ = ${X?'?':(n2/n1).toFixed(3)}</p><p><i>n</i>₁ sin <i>i</i> = <i>n</i>₂ sin <i>r</i>${X||f.r==null||s.hide?'':' = '+(n1*sin(s.i*R)).toFixed(3)}</p>`+(n1>n2+1e-9?`<p>臨界角　sin <i>i</i>₀ = ${fr('<i>n</i>₂','<i>n</i>₁')}${X?'':'　<b><i>i</i>₀ = '+deg(asin(n2/n1)/R)+'</b>'}</p>`:'<p class="note">屈折率が大きい側へ進むので、全反射は起こりません。</p>').replace('屈折率が大きい側へ進むので',n1===n2?'屈折率が等しいので':'屈折率が大きい側へ進むので')}
+  if(S.m==='ref')graph(s)}
+ else if(S.m==='abs'){const s=S.abs;drawAbs();msg('');b=box('真空中の速さ <i>c</i>','3.00<small style="font-size:12px;white-space:nowrap">×10⁸m/s</small>','beam')+box('振動数 <i>f</i>','同じ','ink')+box('波長','<small style="font-size:17px">遅いほど短い</small>','cr');
+  $('au').value=s.u;$('ap').textContent=s.play?'停止':'再生';$('av').checked=s.v;$('an').checked=s.n;$('al').checked=s.law;$('absL').hidden=!s.law;
+  $('at').innerHTML=LANE.map(([nm,k])=>`<tr><td style="text-align:left">${nm}</td><td>${s.v?(3/k).toFixed(2):'?'}</td><td>${s.n?k.toFixed(2):'?'}</td></tr>`).join('')}
+ else if(S.m==='slab'){const q=drawSlab(),s=S.slab;msg('');b=box('入射角 <i>i</i>',deg(s.i),'beam')+box('屈折角 <i>r</i>',deg(q.r/R),'cr')+box('ずれ <i>d</i>',q.d.toFixed(1)+' cm','cr');$('osi').textContent=deg(s.i);$('osn').textContent=s.n.toFixed(2);$('ost').textContent=s.t.toFixed(1)+' cm'}
+ else if(S.m==='dep'){const q=drawDep(),s=S.dep;msg(q.bl?'コインは見えない':'');b=box('水の深さ',s.h.toFixed(1)+' cm','ink')+box('見かけの深さ',q.bl||s.h<.05?'—':q.app.toFixed(1)+' cm','cr')+box('コイン',q.bl?'見えない':'見える','beam');$('oh').textContent=s.h.toFixed(1)+' cm';$('dlB').hidden=!s.law}
+ else{const q=drawFib(),s=S.fib,ok=q.f.r==null;msg(ok?'全反射で進む':'光がもれる');b=box('入射角 <i>i</i>',deg(q.i/R),'beam')+box('臨界角 <i>i</i>₀',s.nc>s.nl?deg(asin(s.nl/s.nc)/R):'なし','cr')+box('光',ok?'届く':'もれる','ink');$('oft').textContent=deg(s.t);$('ofc').textContent=s.nc.toFixed(2);$('ofl').textContent=s.nl.toFixed(2)}
+ $('big').innerHTML=b}
+
+const key=s=>{const a=s.side===1?[s.top,s.bot]:[s.bot,s.top];return a.map(k=>k==='free'?'f'+S.free:k).join('>')};
+function graph(s){const rs=S.rec.filter(p=>p.k===key(s)).sort((a,b)=>a.i-b.i),D=devicePixelRatio||1,w=gc.clientWidth,h=gc.clientHeight;if(!w)return;
+ if(gc.width!==Math.round(w*D)){gc.width=Math.round(w*D);gc.height=Math.round(h*D)}g.setTransform(D,0,0,D,0,0);g.clearRect(0,0,w,h);
+ const a=S.g==='a',mx=a?90:1,x0=46,y0=h-36,x1=w-16,y1=16,X=v=>x0+(x1-x0)*v/mx,Y=v=>y0-(y0-y1)*v/mx;
+ g.font='13px "BIZ UDPGothic",sans-serif';g.lineWidth=1;for(const v of a?[0,30,60,90]:[0,.5,1]){g.strokeStyle=C.line;g.beginPath();g.moveTo(X(v),y0);g.lineTo(X(v),y1);g.moveTo(x0,Y(v));g.lineTo(x1,Y(v));g.stroke();g.fillStyle=C.sub;g.textAlign='center';g.fillText(a?v+'°':v,X(v)-(v===mx?6:0),y0+15);g.textAlign='right';g.fillText(a?v+'°':v,x0-5,Y(v)+4)}
+ g.fillStyle=C.ink;g.textAlign='center';g.fillText(a?'入射角 i':'sin i',(x0+x1)/2,h-5);g.textAlign='left';g.fillText(a?'屈折角 r':'sin r',x0+6,y1+12);
+ g.fillStyle=C.cr;for(const p of rs){g.beginPath();g.arc(X(a?p.i:sin(p.i*R)),Y(a?p.r:sin(p.r*R)),6,0,7);g.fill()}
+ $('gA').classList.toggle('p',a);$('gS').classList.toggle('p',!a);
+ $('tb').innerHTML=rs.length?rs.map(p=>`<tr><td>${deg(p.i)}</td><td>${deg(p.r)}</td><td>${(p.i/p.r).toFixed(2)}</td><td>${(sin(p.i*R)/sin(p.r*R)).toFixed(2)}</td></tr>`).join(''):'<tr><td colspan="4" style="text-align:left">まだ記録がありません。角度を変えて3点以上記録してみましょう。</td></tr>'}
+
+function sync(){document.querySelectorAll('[data-m]').forEach(e=>e.hidden=!e.dataset.m.split(' ').includes(S.m));
+ $('tabs').innerHTML=TABS.map(([k,t])=>`<button type="button" data-t="${k}" aria-pressed="${k===S.m}">${t}</button>`).join('');
+ const s=cur();if(S.m==='ref'||S.m==='tir'){$('ai').value=s.i;$('top').value=s.top;$('bot').value=s.bot;for(const k of['hide','num','pro','wave','fan','law'])$(k).checked=s[k];$('free').value=S.free;$('ofree').textContent=S.free.toFixed(2);$('freeW').hidden=s.top!=='free'&&s.bot!=='free'}
+ $('si').value=S.slab.i;$('sn').value=S.slab.n;$('st').value=S.slab.t;$('h').value=S.dep.h;$('dl').checked=S.dep.law;$('ft').value=S.fib.t;$('fc').value=S.fib.nc;$('fl').value=S.fib.nl;draw();run()}
+$('top').innerHTML=$('bot').innerHTML=Object.entries(MED).map(([k,v])=>`<option value="${k}">${v[0]}${k==='x'||k==='free'?'':' '+v[1].toFixed(2)}</option>`).join('');
+$('tabs').onclick=e=>{const t=e.target.dataset.t;if(t){S.m=t;sync();$('tabs').querySelector('[aria-pressed=true]').focus()}};
+$('ai').oninput=e=>{cur().i=+e.target.value;draw()};
+for(const k of['top','bot'])$(k).onchange=e=>{cur()[k]=e.target.value;sync()};
+for(const k of['hide','num','pro','wave','fan','law'])$(k).onchange=e=>{cur()[k]=e.target.checked;sync()};
+$('free').oninput=e=>{S.free=+e.target.value;sync()};
+$('side').onclick=()=>{cur().side*=-1;draw()};
+$('rev').onclick=()=>{const s=cur(),u=s.side===1,f=snell(s.i*R,n(u?s.top:s.bot),n(u?s.bot:s.top));if(f.r==null)return;s.i=f.r/R;s.side*=-1;s.sg*=-1;sync()};
+$('rec').onclick=()=>{const s=cur(),u=s.side===1,f=snell(s.i*R,n(u?s.top:s.bot),n(u?s.bot:s.top)),k=key(s);if(f.r==null)return;S.rec=S.rec.filter(p=>!(p.k===k&&Math.abs(p.i-s.i)<.01));S.rec.push({k,i:s.i,r:f.r/R});draw()};
+$('clr').onclick=()=>{const k=key(cur());S.rec=S.rec.filter(p=>p.k!==k);draw()};
+$('gA').onclick=()=>{S.g='a';draw()};$('gS').onclick=()=>{S.g='s';draw()};
+for(const[id,o,k]of[['si','slab','i'],['sn','slab','n'],['st','slab','t'],['h','dep','h'],['ft','fib','t'],['fc','fib','nc'],['fl','fib','nl']])$(id).oninput=e=>{S[o][k]=+e.target.value;draw()};
+$('ap').onclick=()=>{S.abs.play=!S.abs.play;sync()};$('au').oninput=e=>{S.abs.u=+e.target.value;S.abs.play=false;sync()};for(const[id,k]of[['av','v'],['an','n'],['al','law']])$(id).onchange=e=>{S.abs[k]=e.target.checked;draw()};
+$('dl').onchange=e=>{S.dep.law=e.target.checked;draw()};
+$('eyeU').onclick=()=>{S.dep.ex=0;S.dep.ey=17;draw()};$('eyeS').onclick=()=>{S.dep.ex=9.5;S.dep.ey=17;draw()};
+$('full').onclick=()=>{const d=document;(d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen?.())?.catch?.(()=>{})};
+let dn=false;
+function drag(e){const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top,rd=v=>Math.round(v*2)/2,an=(a,b)=>Math.atan2(Math.abs(a),Math.max(b,.001))/R;
+ if(S.m==='ref'||S.m==='tir'){const s=cur(),dx=x-W/2,dy=(y-H/2)*(s.side===1?-1:1);if(Math.abs(dx)>3)s.sg=Math.sign(dx);s.i=Math.min(89,rd(an(dx,dy)));$('ai').value=s.i}
+ else if(S.m==='slab'){const s=S.slab,t=s.t*H*.06,r=asin(sin(s.i*R)/s.n),x1=W*.45-t*tan(r)/2;s.i=Math.min(85,rd(an(Math.min(0,x-x1),H/2-t/2-y)));$('si').value=s.i}
+ else if(S.m==='dep'){const o=eyeS();S.dep.ex=Math.min((W-o.x-30)/o.k,Math.max(0,(x-o.x)/o.k));S.dep.ey=Math.min((o.y-26)/o.k,Math.max(11.5,(o.y-y)/o.k))}
+ else if(S.m==='fib'){const s=S.fib;s.t=Math.min(85,rd(an(y-H/2,Math.max(1,W*.2-x))));$('ft').value=s.t}draw()}
+cv.onpointerdown=e=>{dn=true;try{cv.setPointerCapture(e.pointerId)}catch{}drag(e)};cv.onpointermove=e=>dn&&drag(e);cv.onpointerup=cv.onpointercancel=()=>dn=false;
+let raf=0,last=0;const calm=matchMedia('(prefers-reduced-motion:reduce)');
+function tick(t){raf=0;if(!wavy())return;const dt=Math.min(50,t-last);if(S.m==='abs')S.abs.u=(S.abs.u+dt/8000)%1;else ph=(ph+dt/1100)%1;last=t;draw();raf=requestAnimationFrame(tick)}
+const wavy=()=>S.m==='abs'?S.abs.play:(S.m==='ref'||S.m==='tir')&&cur().wave&&!calm.matches;
+function run(){if(wavy()&&!raf){last=performance.now();raf=requestAnimationFrame(tick)}}
+const ro=new ResizeObserver(()=>{const D=devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=Math.round(W*D);cv.height=Math.round(H*D);c.setTransform(D,0,0,D,0,0);draw()});
+const mo=new MutationObserver(()=>{colors();draw()});mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{colors();draw()});
+document.fonts?.ready.then(()=>draw());
+const start=d=>{if(d?.ref)S={...START,...d};if(calm.matches)S.abs.play=false;colors();sync();ro.observe($('stage'))};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>S);hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script></body></html>
