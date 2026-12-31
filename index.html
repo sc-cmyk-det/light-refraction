@@ -56,7 +56,8 @@ hr{border:0;border-top:1.5px solid var(--line);margin:16px 0}
  <div class="two"><label>上の物質<select id="top"></select></label><label>下の物質<select id="bot"></select></label></div>
  <label class="r" id="freeW" hidden><span><span>「自由」の屈折率</span><b id="ofree"></b></span><input type="range" id="free" min="1" max="2.5" step="0.01"></label>
  <div class="two" style="margin-top:10px"><button class="b" id="side" type="button">光源を上下反転</button><button class="b" id="rev" type="button">光を逆向きに</button></div>
- <div class="ck"><label><input type="checkbox" id="hide">屈折光を隠す</label><label><input type="checkbox" id="num">角度の数値</label><label><input type="checkbox" id="pro">分度器</label><label><input type="checkbox" id="wave">波面</label><label data-m="tir"><input type="checkbox" id="fan">水中の点光源</label><label><input type="checkbox" id="law">法則を表示</label></div>
+ <div class="ck"><label><input type="checkbox" id="hide">屈折光を隠す</label><label><input type="checkbox" id="num">角度の数値</label><label><input type="checkbox" id="pro">分度器</label><label><input type="checkbox" id="wave">波面</label><label><input type="checkbox" id="pct">光の割合</label><label><input type="checkbox" id="boost">弱い光を強調</label><label data-m="tir"><input type="checkbox" id="fan">水中の点光源</label><label><input type="checkbox" id="law">法則を表示</label></div>
+ <p class="note">光の濃さは、入射光を100%としたときの実際の割合です。点線は、弱くて見えにくい光の向きです。</p>
  <div class="law" id="lawB"></div>
  <div data-m="ref"><hr><h2>測定して規則をさがす</h2>
  <div class="two"><button class="b p" id="rec" type="button">この角度を記録</button><button class="b" id="clr" type="button">記録を消す</button></div>
@@ -120,10 +121,12 @@ const deg=x=>x.toFixed(1)+'°';
 // 入射側1→2：屈折角（全反射なら null）と反射率（偏光なしのフレネルの式）
 function snell(i,n1,n2){const s=n1*sin(i)/n2;if(s>1)return{r:null,R:1};const r=Math.asin(s),a=cos(i),b=cos(r);
  const p=((n1*a-n2*b)/(n1*a+n2*b))**2,q=((n1*b-n2*a)/(n1*b+n2*a))**2;return{r,R:(p+q)/2}}
-const vis=x=>Math.min(1,.2+.8*Math.sqrt(x));
+// 光の濃さ＝入射光を1としたときの光の強さの割合。「弱い光を強調」のときだけ濃くする
+const vis=x=>cur().boost?Math.min(1,.2+.8*Math.sqrt(x)):x;
+const pc=x=>(x*100).toFixed(1)+'%';
 
 function fillMed(x,y,w,h,k,nn){const t=Math.min(.62,(nn-1)*.55);if(nn>1.001){c.globalAlpha=t;c.fillStyle='#2bb3c4';c.fillRect(x,y,w,h);c.globalAlpha=1}}
-function ln(x1,y1,x2,y2,o={}){c.save();c.globalAlpha=o.a??1;c.strokeStyle=o.c||C.beam;c.lineWidth=o.w||5;c.setLineDash(o.d||[]);c.lineCap=o.d?'butt':'round';c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();
+function ln(x1,y1,x2,y2,o={}){c.save();c.globalAlpha=o.a??1;c.strokeStyle=o.c||C.beam;c.lineWidth=o.w||5;c.setLineDash(o.d||[]);c.lineCap=o.d?'butt':'round';c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);if(!o.ho)c.stroke();
  if(o.arr){const a=Math.atan2(y2-y1,x2-x1),k=o.at??.55,x=x1+(x2-x1)*k,y=y1+(y2-y1)*k,z=(o.w||5)*2.6;c.fillStyle=o.c||C.beam;c.translate(x,y);c.rotate(a);c.beginPath();c.moveTo(z,0);c.lineTo(-z*.7,z*.75);c.lineTo(-z*.7,-z*.75);c.fill()}c.restore()}
 function tx(s,x,y,o={}){c.save();c.font=(o.m?'italic 500 ':o.b?'700 ':'')+(o.s||18)+'px '+(o.m?'"STIX Two Text","Times New Roman",serif':'"BIZ UDPGothic","Hiragino Sans",sans-serif');c.textAlign=o.al||'center';c.textBaseline='middle';c.lineJoin='round';
  if(!o.nh){c.strokeStyle=C.bg;c.globalAlpha=.8;c.lineWidth=5;c.strokeText(s,x,y);c.globalAlpha=1}c.fillStyle=o.c||C.ink;c.fillText(s,x,y);c.restore()}
@@ -147,7 +150,7 @@ function drawRef(){const s=cur(),nt=n(s.top),nb=n(s.bot),ox=W/2,oy=H/2,L=Math.hy
  if(S.m==='tir'&&s.fan){const sy=oy+nd*Math.min(H*.32,170),d=Math.abs(sy-oy);
   if(n1>n2){const w=d*tan(asin(n2/n1));ln(ox-w,oy,ox+w,oy,{c:C.cr,w:7})}
   for(let a=-80;a<=80;a+=10){const A=Math.abs(a)*R,q=Math.sign(a),z=snell(A,n1,n2),x=ox+q*d*tan(A);ln(ox,sy,x,oy,{w:2.5});
-   if(z.r!=null&&!s.hide)ln(x,oy,x+q*L*sin(z.r),oy-nd*L*cos(z.r),{w:2.5,a:vis(1-z.R)});ln(x,oy,x+q*L*sin(A),oy+nd*L*cos(A),{w:2.5,a:z.r==null?1:vis(z.R)*.5,c:z.r==null?C.cj:C.beam})}
+   if(z.r!=null&&!s.hide)ln(x,oy,x+q*L*sin(z.r),oy-nd*L*cos(z.r),{w:2.5,a:vis(1-z.R)});ln(x,oy,x+q*L*sin(A),oy+nd*L*cos(A),{w:2.5,a:vis(z.R),c:z.r==null?C.cj:C.beam})}
   c.fillStyle=C.beam;c.beginPath();c.arc(ox,sy,10,0,7);c.fill();return f}
  ln(ox,18,ox,H-18,{c:C.sub,w:2,d:[8,7]});tx('法線',ox+(sg<0?28:-28),up?24:H-24,{s:15,c:C.sub});
  const rp=Math.min(W,H)*.43;
@@ -158,13 +161,15 @@ function drawRef(){const s=cur(),nt=n(s.top),nb=n(s.bot),ox=W/2,oy=H/2,L=Math.hy
  const src=Math.min(rp*.93,W/2-20);
  const wv=s.wave,wd=Math.min(48,W*.09),lam0=Math.min(64,W*.12);
  if(wv){strip(ox,oy,-ix,-iy,L,wd,lam0/n1,ph,1,nd);if(f.r==null)strip(ox,oy,rx,ry,L,wd,lam0/n1,ph,.45,nd);else if(!s.hide)strip(ox,oy,-sg*sin(f.r),-nd*cos(f.r),L,wd,lam0/n2,ph,1,-nd)}
- ln(ox,oy,ox+rx*L,oy+ry*L,{a:vis(f.R),w:4});ln(ox+rx*src*.5,oy+ry*src*.5,ox+rx*src*.75,oy+ry*src*.75,{a:vis(f.R),w:4,arr:1});
- if(!s.hide&&f.r!=null){const x=-sg*sin(f.r),y=-nd*cos(f.r);ln(ox,oy,ox+x*L,oy+y*L,{a:vis(1-f.R),w:wv?3:5});ln(ox+x*src*.5,oy+y*src*.5,ox+x*src*.8,oy+y*src*.8,{a:vis(1-f.R),arr:1});
+ const guide=(x,y,q)=>{if(vis(q)<.15)ln(ox,oy,ox+x*L,oy+y*L,{c:C.sub,w:1.5,d:[2,7],a:.8})}; // 弱くて見えにくい光の向き
+ guide(rx,ry,f.R);ln(ox,oy,ox+rx*L,oy+ry*L,{a:vis(f.R)});ln(ox+rx*src*.5,oy+ry*src*.5,ox+rx*src*.75,oy+ry*src*.75,{a:vis(f.R),arr:1,ho:1});
+ if(!s.hide&&f.r!=null){const x=-sg*sin(f.r),y=-nd*cos(f.r);guide(x,y,1-f.R);ln(ox,oy,ox+x*L,oy+y*L,{a:vis(1-f.R),w:wv?3:5});ln(ox+x*src*.5,oy+y*src*.5,ox+x*src*.8,oy+y*src*.8,{a:vis(1-f.R),arr:1,ho:1});
   ln(ox,oy,ox-ix*rp*.8,oy-iy*rp*.8,{c:C.sub,w:2,d:[5,6]})}
  ln(ox+ix*src,oy+iy*src,ox,oy,{arr:1,w:wv?3:5,at:.45});
  const v=s.num,ar=Math.min(64,H*.13);arc(ox,oy,ar,nd,sg,i,C.beam,'i',v&&deg(s.i));arc(ox,oy,ar,nd,-sg,i,C.cj,'j',v&&deg(s.i));
  if(!s.hide&&f.r!=null)arc(ox,oy,ar,-nd,-sg,f.r,C.cr,'r',v&&deg(f.r/R));
  if(s.hide)tx('屈折光はどこへ進む？',ox,oy-nd*H*.2,{b:1,s:21,c:C.cr});
+ if(s.pct??true){const X=s.top==='x'||s.bot==='x',fs=W<560?15:20,yt=66,yb=H-24,a=X?'？':pc(f.R),b=X?'？':pc(1-f.R);tx('反射 '+a,W-14,up?yt:yb,{al:'right',b:1,s:fs,c:C.cj});if(!s.hide)tx('屈折 '+(f.r==null?'0%':b),W-14,up?yb:yt,{al:'right',b:1,s:fs,c:C.cr})}
  // 光源
  c.save();c.translate(ox+ix*src,oy+iy*src);c.rotate(Math.atan2(iy,ix));c.fillStyle=C.ink;c.beginPath();c.roundRect(-4,-13,58,26,5);c.fill();c.fillStyle=C.beam;c.fillRect(-4,-6,7,12);c.restore();
  return f}
@@ -202,7 +207,7 @@ function drawSlab(){const s=S.slab,k=H*.06,t=s.t*k,y1=H/2-t/2,y2=H/2+t/2,i=s.i*R
  fillMed(0,y1,W,t,'glass',Math.max(s.n,1.02));ln(0,y1,W,y1,{c:C.ink,w:2});ln(0,y2,W,y2,{c:C.ink,w:2});tx('空気',14,22,{al:'left',b:1});tx('ガラス',14,y1+20,{al:'left',b:1});tx('空気',14,H-22,{al:'left',b:1});
  for(const[x,y]of[[x1,y1],[x2,y2]])ln(x,y-90,x,y+90,{c:C.sub,w:2,d:[7,6]});
  const u=sin(i),v=cos(i);ln(x1,y1,x1+u*L,y1+v*L,{c:C.sub,w:2.5,d:[8,7]});
- ln(x1-u*L,y1-v*L,x1,y1);ln(x1-u*y1*.7,y1-v*y1*.7,x1,y1,{arr:1,at:.4});ln(x1,y1,x2,y2,{arr:1});ln(x2,y2,x2+u*L,y2+v*L);ln(x2,y2,x2+u*(H-y2)*.8,y2+v*(H-y2)*.8,{arr:1,at:.65});
+ ln(x1-u*L,y1-v*L,x1,y1);ln(x1-u*y1*.7,y1-v*y1*.7,x1,y1,{arr:1,at:.4});const q0=snell(i,1,s.n).R,t1=1-q0,x3=x2+dx;ln(x1,y1,x1+u*L,y1-v*L,{a:q0});ln(x2,y2,x3,y1,{a:t1*q0});ln(x3,y1,x3+u*L,y1-v*L,{a:t1*q0*t1});ln(x1,y1,x2,y2,{arr:1,a:t1});ln(x2,y2,x2+u*L,y2+v*L,{a:t1*t1});ln(x2,y2,x2+u*(H-y2)*.8,y2+v*(H-y2)*.8,{arr:1,at:.65,ho:1,a:t1*t1});tx('通りぬける光 '+pc(t1*t1),W-14,H-22,{al:'right',b:1,s:W<560?15:20,c:C.cr});tx('上の面での反射 '+pc(q0),W-14,22,{al:'right',b:1,s:W<560?15:20,c:C.cj});
  const d=t*sin(i-r)/cos(r);if(d>4){const q=(H-y2)*.42,X=x2+u*q,Y=y2+v*q;ln(X,Y,X+v*d,Y-u*d,{c:C.cr,w:4});tx('d',X+v*d+18,Y-u*d+4,{m:1,s:28,c:C.cr})}
  arc(x1,y1,48,-1,-1,i,C.beam,'i');arc(x1,y1,44,1,1,r,C.cr,'r');arc(x2,y2,48,1,1,i,C.beam,'i');return{r,d:d/k}}
 
@@ -227,8 +232,8 @@ function drawFib(){const s=S.fib,x0=W*.2,th=Math.min(H*.24,150),cy=H/2,y1=cy-th/
  const t=s.t*R,a=asin(sin(t)/s.nc),i=Math.PI/2-a,f=snell(i,s.nc,s.nl);
  ln(8,cy,x0,cy,{c:C.sub,w:2,d:[7,6]});const l=Math.min(x0*.95/Math.max(cos(t),.2),H*.42);ln(x0-l*cos(t),cy+l*sin(t),x0,cy,{arr:1});
  let x=x0,y=cy,d=-1,I=1,first=1;const T=tan(a);
- if(T<.002)ln(x0,cy,W,cy,{arr:1});else for(let q=0;q<200&&x<W&&I>.004;q++){const Y=d<0?y1:y2,nx=x+Math.abs(Y-y)/T;ln(x,y,nx,Y,{a:Math.max(.08,I),arr:nx-x>50&&nx<W+40});
-  if(nx<W){if(f.r!=null&&f.R<.999)ln(nx,Y,nx+cl*tan(f.r),Y+d*cl,{a:Math.max(.08,I*(1-f.R)),arr:1,w:4});
+ if(T<.002)ln(x0,cy,W,cy,{arr:1});else for(let q=0;q<200&&x<W&&I>.004;q++){const Y=d<0?y1:y2,nx=x+Math.abs(Y-y)/T;ln(x,y,nx,Y,{a:I,arr:nx-x>50&&nx<W+40});
+  if(nx<W){if(f.r!=null&&f.R<.999)ln(nx,Y,nx+cl*tan(f.r),Y+d*cl,{a:I*(1-f.R),arr:1,w:4});
    if(first){ln(nx,Y-62,nx,Y+62,{c:C.sub,w:2,d:[6,5]});arc(nx,Y,30,-d,-1,i,C.beam,'i');first=0}}
   I*=f.R;x=nx;y=Y;d=-d}
  return{i,f}}
@@ -265,13 +270,13 @@ function graph(s){const rs=S.rec.filter(p=>p.k===key(s)).sort((a,b)=>a.i-b.i),D=
 
 function sync(){document.querySelectorAll('[data-m]').forEach(e=>e.hidden=!e.dataset.m.split(' ').includes(S.m));
  $('tabs').innerHTML=TABS.map(([k,t])=>`<button type="button" data-t="${k}" aria-pressed="${k===S.m}">${t}</button>`).join('');
- const s=cur();if(S.m==='ref'||S.m==='tir'){$('ai').value=s.i;$('top').value=s.top;$('bot').value=s.bot;for(const k of['hide','num','pro','wave','fan','law'])$(k).checked=s[k];$('free').value=S.free;$('ofree').textContent=S.free.toFixed(2);$('freeW').hidden=s.top!=='free'&&s.bot!=='free'}
+ const s=cur();if(S.m==='ref'||S.m==='tir'){$('ai').value=s.i;$('top').value=s.top;$('bot').value=s.bot;for(const k of['hide','num','pro','wave','fan','law','boost'])$(k).checked=!!s[k];$('pct').checked=s.pct??true;$('free').value=S.free;$('ofree').textContent=S.free.toFixed(2);$('freeW').hidden=s.top!=='free'&&s.bot!=='free'}
  $('si').value=S.slab.i;$('sn').value=S.slab.n;$('st').value=S.slab.t;$('h').value=S.dep.h;$('dl').checked=S.dep.law;$('ft').value=S.fib.t;$('fc').value=S.fib.nc;$('fl').value=S.fib.nl;draw();run()}
 $('top').innerHTML=$('bot').innerHTML=Object.entries(MED).map(([k,v])=>`<option value="${k}">${v[0]}${k==='x'||k==='free'?'':' '+v[1].toFixed(2)}</option>`).join('');
 $('tabs').onclick=e=>{const t=e.target.dataset.t;if(t){S.m=t;sync();$('tabs').querySelector('[aria-pressed=true]').focus()}};
 $('ai').oninput=e=>{cur().i=+e.target.value;draw()};
 for(const k of['top','bot'])$(k).onchange=e=>{cur()[k]=e.target.value;sync()};
-for(const k of['hide','num','pro','wave','fan','law'])$(k).onchange=e=>{cur()[k]=e.target.checked;sync()};
+for(const k of['hide','num','pro','wave','fan','law','pct','boost'])$(k).onchange=e=>{cur()[k]=e.target.checked;sync()};
 $('free').oninput=e=>{S.free=+e.target.value;sync()};
 $('side').onclick=()=>{cur().side*=-1;draw()};
 $('rev').onclick=()=>{const s=cur(),u=s.side===1,f=snell(s.i*R,n(u?s.top:s.bot),n(u?s.bot:s.top));if(f.r==null)return;s.i=f.r/R;s.side*=-1;s.sg*=-1;sync()};
